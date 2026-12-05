@@ -8,13 +8,13 @@
 #ifndef LIBRARIES_TIMESYNC_RX8025TTIMESYNC_H_
 #define LIBRARIES_TIMESYNC_RX8025TTIMESYNC_H_
 
-#include <TimeSync.h>
+#include <DeviceTimeSync.h>
 #ifdef ESP32
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #endif
 
-class RX8025TTimeSync: public TimeSync {
+class RX8025TTimeSync: public DeviceTimeSync {
 public:
 	RX8025TTimeSync(int SDApin, int SCLpin);
 	virtual ~RX8025TTimeSync();

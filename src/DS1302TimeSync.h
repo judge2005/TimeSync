@@ -8,14 +8,14 @@
 #ifndef LIBRARIES_TIMESYNC_DS1302TIMESYNC_H_
 #define LIBRARIES_TIMESYNC_DS1302TIMESYNC_H_
 
-#include <TimeSync.h>
+#include <DeviceTimeSync.h>
 #include <ThreeWire.h>
 #ifdef ESP32
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #endif
 
-class DS1302TimeSync: public TimeSync {
+class DS1302TimeSync: public DeviceTimeSync {
 public:
 	DS1302TimeSync(uint8_t ioPin, uint8_t clkPin, uint8_t cePin);
 	virtual ~DS1302TimeSync();

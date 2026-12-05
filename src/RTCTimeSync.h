@@ -8,13 +8,13 @@
 #ifndef LIBRARIES_TIMESYNC_RTCTIMESYNC_H_
 #define LIBRARIES_TIMESYNC_RTCTIMESYNC_H_
 
-#include <TimeSync.h>
+#include <DeviceTimeSync.h>
 #ifdef ESP32
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #endif
 
-class RTCTimeSync: public TimeSync {
+class RTCTimeSync: public DeviceTimeSync {
 public:
 	RTCTimeSync(int SDApin, int SCLpin);
 	virtual ~RTCTimeSync();
