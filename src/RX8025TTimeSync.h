@@ -47,12 +47,12 @@ protected:
 #endif
 
 	static const int I2C_ADDRESS = 0x32;
-	static const byte REG_SEC = 0x00;
-	static const byte REG_EXT = 0x0D;
-	static const byte REG_FLAG = 0x0E;
-	static const byte REG_CTRL = 0x0F;
-	static const byte FLAG_VLF = 0x02;
-	static const byte CTRL_DEFAULT = 0x40;
+	static const int REG_SEC = 0x00;
+	static const int REG_EXT = 0x0D;
+	static const int REG_FLAG = 0x0E;
+	static const int REG_CTRL = 0x0F;
+	static const int FLAG_VLF = 0x02;
+	static const int CTRL_DEFAULT = 0x40;
 
 	static const int RTC_READ = 1;
 	static const int RTC_WRITE = 2;

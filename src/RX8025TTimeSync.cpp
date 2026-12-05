@@ -18,12 +18,12 @@
 
 RX8025TTimeSync *RX8025TTimeSync::pTimeSync;
 const int RX8025TTimeSync::I2C_ADDRESS;
-const byte RX8025TTimeSync::REG_SEC;
-const byte RX8025TTimeSync::REG_EXT;
-const byte RX8025TTimeSync::REG_FLAG;
-const byte RX8025TTimeSync::REG_CTRL;
-const byte RX8025TTimeSync::FLAG_VLF;
-const byte RX8025TTimeSync::CTRL_DEFAULT;
+const int RX8025TTimeSync::REG_SEC;
+const int RX8025TTimeSync::REG_EXT;
+const int RX8025TTimeSync::REG_FLAG;
+const int RX8025TTimeSync::REG_CTRL;
+const int RX8025TTimeSync::FLAG_VLF;
+const int RX8025TTimeSync::CTRL_DEFAULT;
 const int RX8025TTimeSync::RTC_READ;
 const int RX8025TTimeSync::RTC_WRITE;
 const int RX8025TTimeSync::RTC_ENABLE;
