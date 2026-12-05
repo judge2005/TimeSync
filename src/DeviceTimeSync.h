@@ -12,8 +12,8 @@
 
 class DeviceTimeSync: public TimeSync {
 public:
-	DeviceTimeSync();
-	virtual ~DeviceTimeSync();
+	DeviceTimeSync() {};
+	virtual ~DeviceTimeSync() {};
 
 	virtual void setFromDevice() = 0;
 	virtual void setDevice() = 0;
