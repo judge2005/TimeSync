@@ -16,13 +16,18 @@
 #define DEBUG(...) {}
 #endif
 
-const byte RX8025TTimeSync::I2C_ADDRESS;
+RX8025TTimeSync *RX8025TTimeSync::pTimeSync;
+const int RX8025TTimeSync::I2C_ADDRESS;
 const byte RX8025TTimeSync::REG_SEC;
 const byte RX8025TTimeSync::REG_EXT;
 const byte RX8025TTimeSync::REG_FLAG;
 const byte RX8025TTimeSync::REG_CTRL;
 const byte RX8025TTimeSync::FLAG_VLF;
 const byte RX8025TTimeSync::CTRL_DEFAULT;
+const int RX8025TTimeSync::RTC_READ;
+const int RX8025TTimeSync::RTC_WRITE;
+const int RX8025TTimeSync::RTC_ENABLE;
+const int RX8025TTimeSync::RTC_DISABLE;
 
 static byte decToBcd(byte val) {
 	// Convert normal decimal numbers to binary coded decimal
@@ -47,17 +52,6 @@ static byte bitmaskToWday(byte mask) {
 		}
 	}
 	return 1;
-}
-
-RX8025TTimeSync::RX8025TTimeSync(int SDApin, int SCLpin)
-{
-	pTimeSync = this;	// Yeuk
-
-	this->SDApin = SDApin;
-	this->SCLpin = SCLpin;
-}
-
-RX8025TTimeSync::~RX8025TTimeSync() {
 }
 
 void RX8025TTimeSync::setDevice() {
@@ -186,3 +180,152 @@ void RX8025TTimeSync::setFromDevice() {
 		DEBUG(stats.lastFailedMessage);
 	}
 }
+
+RX8025TTimeSync::RX8025TTimeSync(int SDApin, int SCLpin) {
+	pTimeSync = this;	// Yeuk
+
+	this->SDApin = SDApin;
+	this->SCLpin = SCLpin;
+}
+
+RX8025TTimeSync::~RX8025TTimeSync() {
+}
+
+bool RX8025TTimeSync::initialized() {
+	return timeInitialized;
+}
+
+struct tm* RX8025TTimeSync::getTimeWithTz(String tz, struct tm *pTm, suseconds_t *uSec) {
+	return getLocalTime(pTm, uSec);
+}
+
+struct tm* RX8025TTimeSync::getLocalTime(struct tm *pTm, suseconds_t *uSec) {
+	time_t _now = ::now();
+	if (pTm == NULL) {
+		pTm = &cache;
+	}
+
+	pTm->tm_year = ::year(_now) % 100;
+	pTm->tm_mon = ::month(_now);
+	pTm->tm_mday = ::day(_now);
+	pTm->tm_hour = ::hour(_now);
+	pTm->tm_min = ::minute(_now);
+	pTm->tm_sec = ::second(_now);
+	pTm->tm_wday = ::weekday(_now);
+
+	if (uSec != NULL) {
+		*uSec = (::millis() % 1000) * 1000;
+	}
+
+	return pTm;
+}
+
+void RX8025TTimeSync::setTz(String tz) {
+}
+
+void RX8025TTimeSync::setTime(String s) {
+	int intValues[6];
+	grabInts(s, &intValues[0], ",");
+	setTime(intValues[SYNC_HOURS], intValues[SYNC_MINS], intValues[SYNC_SECS], intValues[SYNC_DAY], intValues[SYNC_MONTH], intValues[SYNC_YEAR]);
+}
+
+void RX8025TTimeSync::setTime(int hr, int min, int sec, int dy, int mnth, int yr) {
+	::setTime(hr, min, sec, dy, mnth, yr);
+	_lastSyncFailed = false;
+#ifdef ESP32
+	xTaskNotify(syncTimeTask, RTC_WRITE, eSetBits);
+#endif
+	timeInitialized = true;
+}
+
+TimeSync::SyncStats& RX8025TTimeSync::getStats() {
+	return stats;
+}
+
+#ifdef ESP8266
+void RX8025TTimeSync::init() {
+	pinMode(SDApin, OUTPUT);
+	pinMode(SCLpin, OUTPUT);
+
+	Wire.begin(SDApin, SCLpin);
+}
+
+void RX8025TTimeSync::enabled(bool flag) {
+	_enabled = flag;
+}
+
+void RX8025TTimeSync::sync() {
+	if (_enabled) {
+		DEBUG("Setting because READ")
+		setFromDevice();
+	}
+}
+#else
+void RX8025TTimeSync::init() {
+	xTaskCreatePinnedToCore(
+		syncTimeTaskFn, /* Function to implement the task */
+		"RX8025T time task", /* Name of the task */
+		4096,  /* Stack size in words */
+		NULL,  /* Task input parameter */
+		tskIDLE_PRIORITY,  /* More than background tasks */
+		&syncTimeTask,  /* Task handle. */
+		0
+	);
+}
+
+void RX8025TTimeSync::enabled(bool flag) {
+	xTaskNotify(syncTimeTask, flag ? RTC_ENABLE : RTC_DISABLE, eSetBits);
+}
+
+void RX8025TTimeSync::sync() {
+	xTaskNotify(syncTimeTask, RTC_READ, eSetBits);
+}
+
+// static method that calls instance method
+void RX8025TTimeSync::syncTimeTaskFn(void* pArg) {
+	pTimeSync->taskFn(pArg);
+}
+
+// instance method
+void RX8025TTimeSync::taskFn(void* pArg) {
+	pinMode(SDApin, OUTPUT);
+	pinMode(SCLpin, OUTPUT);
+
+	Wire.begin(SDApin, SCLpin);
+
+	uint32_t waitValue = 0;	// First time through, wake immediately
+	uint32_t notificationValue = 0;
+
+	while (true) {
+		while (xTaskNotifyWait(0xffffffff, 0xffffffff, &notificationValue, waitValue/portTICK_PERIOD_MS) == pdFALSE) {
+			// The semaphore timed out, update time from RTC
+			waitValue = 3600000;	// Delay at least 1 hour
+
+			if (_enabled) {
+				DEBUG("Setting after timeout")
+				setFromDevice();
+			}
+		}
+
+		// Take notification action, if any. Enable/disable always comes first
+		if (notificationValue & RTC_DISABLE) {
+			_enabled = false;
+		}
+
+		if (notificationValue & RTC_ENABLE) {
+			_enabled = true;
+		}
+
+		if (notificationValue & RTC_READ) {
+			if (_enabled) {
+				DEBUG("Setting because READ")
+				setFromDevice();
+			}
+		}
+
+		if (notificationValue & RTC_WRITE) {
+			setDevice();
+		}
+	}
+}
+#endif
