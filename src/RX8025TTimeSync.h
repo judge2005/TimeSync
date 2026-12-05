@@ -1,12 +1,12 @@
 /*
  * RX8025TTimeSync.h
  *
- *  Created on: Jul 23, 2020
+ *  Created on: Dec 5, 2026
  *      Author: mpand
  */
 
-#ifndef LIBRARIES_TIMESYNC_RTCTIMESYNC_H_
-#define LIBRARIES_TIMESYNC_RTCTIMESYNC_H_
+#ifndef LIBRARIES_TIMESYNC_RX8025TTIMESYNC_H_
+#define LIBRARIES_TIMESYNC_RX8025TTIMESYNC_H_
 
 #include <TimeSync.h>
 #ifdef ESP32
@@ -29,7 +29,7 @@ public:
 	virtual void setTz(String tz);
 
 	virtual void setTime(String s);
-	virtual void setTime(int hr,int min,int sec,int dy, int mnth, int yr);
+	virtual void setTime(int hr, int min, int sec, int dy, int mnth, int yr);
 
 	virtual void setFromDevice();
 	virtual void setDevice();
@@ -37,7 +37,6 @@ public:
 	virtual TimeSync::SyncStats& getStats();
 
 protected:
-
 	bool timeInitialized = false;
 	bool _enabled = true;
 
@@ -47,12 +46,18 @@ protected:
 	TaskHandle_t syncTimeTask;
 #endif
 
-	static const uint8_t I2C_ADDRESS = 0x32;
-	static const uint8_t REG_SEC     = 0x00;
-	static const uint8_t REG_EXT     = 0x0D;
-	static const uint8_t REG_FLAG    = 0x0E;
-	static const uint8_t REG_CTRL    = 0x0F;
-	static const uint8_t FLAG_VLF    = 0x02;
+	static const int I2C_ADDRESS = 0x32;
+	static const byte REG_SEC = 0x00;
+	static const byte REG_EXT = 0x0D;
+	static const byte REG_FLAG = 0x0E;
+	static const byte REG_CTRL = 0x0F;
+	static const byte FLAG_VLF = 0x02;
+	static const byte CTRL_DEFAULT = 0x40;
+
+	static const int RTC_READ = 1;
+	static const int RTC_WRITE = 2;
+	static const int RTC_ENABLE = 4;
+	static const int RTC_DISABLE = 8;
 
 private:
 	int SDApin;
@@ -61,9 +66,6 @@ private:
 	struct tm cache;
 
 	static RX8025TTimeSync *pTimeSync;
-	
-	static uint8_t wday2bin(uint8_t wday);
-	static uint8_t bin2wday(uint8_t bin);
 
 #ifdef ESP32
 	static void syncTimeTaskFn(void *pArg);
@@ -72,4 +74,4 @@ private:
 #endif
 };
 
-#endif /* LIBRARIES_TIMESYNC_RTCTIMESYNC_H_ */
+#endif /* LIBRARIES_TIMESYNC_RX8025TTIMESYNC_H_ */
