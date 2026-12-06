@@ -1,24 +1,23 @@
 /*
- * DS1302TimeSync.h
+ * RTCTimeSync.h
  *
- *  Created on: Apr 7, 2024
+ *  Created on: Jul 23, 2020
  *      Author: mpand
  */
 
-#ifndef LIBRARIES_TIMESYNC_DS1302TIMESYNC_H_
-#define LIBRARIES_TIMESYNC_DS1302TIMESYNC_H_
+#ifndef LIBRARIES_TIMESYNC_RTCTIMESYNC_H_
+#define LIBRARIES_TIMESYNC_RTCTIMESYNC_H_
 
-#include <TimeSync.h>
-#include <ThreeWire.h>
+#include <DeviceTimeSync.h>
 #ifdef ESP32
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #endif
 
-class DS1302TimeSync: public TimeSync {
+class RTCTimeSync: public DeviceTimeSync {
 public:
-	DS1302TimeSync(uint8_t ioPin, uint8_t clkPin, uint8_t cePin);
-	virtual ~DS1302TimeSync();
+	RTCTimeSync(int SDApin, int SCLpin);
+	virtual ~RTCTimeSync();
 
 	virtual void init();
 	virtual void enabled(bool flag);
@@ -35,11 +34,13 @@ public:
 	virtual void setFromDevice();
 	virtual void setDevice();
 
+	// Deprecated, use setFromDevice() and setDevice() instead
+	virtual void setFromDS3231() { setFromDevice(); }
+	virtual void setDS3231() { setDevice(); }
+
 	virtual TimeSync::SyncStats& getStats();
 
 protected:
-
-	ThreeWire tWire;
 
 	bool timeInitialized = false;
 	bool _enabled = true;
@@ -50,17 +51,19 @@ protected:
 	TaskHandle_t syncTimeTask;
 #endif
 
-	static const uint8_t DS1302_REG_TIMEDATE_BURST = 0xBE;
+	static const int DS3231_I2C_ADDRESS = 0x68;
 	static const int RTC_READ = 1;
 	static const int RTC_WRITE = 2;
 	static const int RTC_ENABLE = 4;
 	static const int RTC_DISABLE = 8;
 
 private:
+	int SDApin;
+	int SCLpin;
 
 	struct tm cache;
 
-	static DS1302TimeSync *pTimeSync;
+	static RTCTimeSync *pTimeSync;
 
 #ifdef ESP32
 	static void syncTimeTaskFn(void *pArg);
@@ -69,4 +72,4 @@ private:
 #endif
 };
 
-#endif /* LIBRARIES_TIMESYNC_DS1302TIMESYNC_H_ */
+#endif /* LIBRARIES_TIMESYNC_RTCTIMESYNC_H_ */
